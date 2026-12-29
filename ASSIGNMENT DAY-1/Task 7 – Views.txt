@@ -1,0 +1,26 @@
+USE RetailManagementDB;
+CREATE OR REPLACE VIEW Customer_Order_Summary AS
+SELECT c.customer_id, c.name AS customer_name,
+       COUNT(DISTINCT o.order_id) AS order_count,
+       COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS total_purchase_amount
+FROM Customers c
+LEFT JOIN Orders o ON c.customer_id = o.customer_id
+LEFT JOIN Order_Items oi ON o.order_id = oi.order_id
+GROUP BY c.customer_id, c.name;
+CREATE OR REPLACE VIEW Product_Stock_Status AS
+SELECT product_id, product_name, category, stock,
+       CASE
+           WHEN stock = 0 THEN 'Out of Stock'
+           WHEN stock <= 10 THEN 'Low Stock'
+           ELSE 'Available'
+       END AS stock_status
+FROM Products;
+CREATE OR REPLACE VIEW Monthly_Revenue AS
+SELECT DATE_FORMAT(o.order_date, '%Y-%m') AS sales_month,
+       SUM(oi.quantity * oi.unit_price) AS revenue
+FROM Orders o
+JOIN Order_Items oi ON o.order_id = oi.order_id
+GROUP BY DATE_FORMAT(o.order_date, '%Y-%m');
+SELECT * FROM Customer_Order_Summary ORDER BY total_purchase_amount DESC;
+SELECT * FROM Product_Stock_Status ORDER BY stock;
+SELECT * FROM Monthly_Revenue ORDER BY sales_month;

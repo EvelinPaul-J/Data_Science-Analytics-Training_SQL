@@ -1,0 +1,47 @@
+USE RetailManagementDB;
+SELECT employee_id, employee_name, department, salary,
+       AVG(salary) OVER (PARTITION BY department) AS department_avg_salary
+FROM Employees;
+SELECT product_id, product_name, price,
+       RANK() OVER (ORDER BY price DESC) AS price_rank
+FROM Products;
+SELECT employee_id, employee_name, department, salary,
+       DENSE_RANK() OVER (ORDER BY salary DESC) AS salary_rank
+FROM Employees;
+WITH DailyOrderRevenue AS (
+    SELECT o.order_id, o.order_date,
+           SUM(oi.quantity * oi.unit_price) AS order_revenue
+    FROM Orders o
+    JOIN Order_Items oi ON o.order_id = oi.order_id
+    GROUP BY o.order_id, o.order_date
+)
+SELECT order_id, order_date, order_revenue,
+       SUM(order_revenue) OVER (
+           ORDER BY order_date, order_id
+           ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+       ) AS running_total_revenue
+FROM DailyOrderRevenue;
+WITH RankedOrders AS (
+    SELECT o.*,
+           ROW_NUMBER() OVER (
+               PARTITION BY customer_id
+               ORDER BY order_date DESC, order_id DESC
+           ) AS row_num
+    FROM Orders o
+)
+SELECT * FROM RankedOrders WHERE row_num = 1;
+SELECT product_id, product_name, category, price,
+       RANK() OVER (PARTITION BY category ORDER BY price DESC) AS category_rank
+FROM Products;
+WITH MonthlyRevenue AS (
+    SELECT DATE_FORMAT(o.order_date, '%Y-%m-01') AS month_start,
+           SUM(oi.quantity * oi.unit_price) AS revenue
+    FROM Orders o
+    JOIN Order_Items oi ON o.order_id = oi.order_id
+    GROUP BY DATE_FORMAT(o.order_date, '%Y-%m-01')
+)
+SELECT month_start, revenue,
+       LAG(revenue) OVER (ORDER BY month_start) AS previous_month_revenue,
+       revenue - LAG(revenue) OVER (ORDER BY month_start) AS revenue_difference
+FROM MonthlyRevenue
+ORDER BY month_start;

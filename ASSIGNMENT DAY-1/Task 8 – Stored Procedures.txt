@@ -1,0 +1,137 @@
+USE RetailManagementDB;
+
+DROP PROCEDURE IF EXISTS GetCustomerOrders;
+DROP PROCEDURE IF EXISTS UpdateProductPrice;
+DROP PROCEDURE IF EXISTS RegisterNewOrder;
+
+DELIMITER //
+
+CREATE PROCEDURE GetCustomerOrders(IN p_customer_id INT)
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM Customers
+        WHERE customer_id = p_customer_id
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Customer does not exist';
+    END IF;
+
+    SELECT order_id, customer_id, order_date, status
+    FROM Orders
+    WHERE customer_id = p_customer_id
+    ORDER BY order_date DESC;
+END//
+
+
+CREATE PROCEDURE UpdateProductPrice(
+    IN p_product_id INT,
+    IN p_percentage DECIMAL(6,2)
+)
+BEGIN
+    IF p_percentage <= -100 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Percentage must be greater than -100';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM Products
+        WHERE product_id = p_product_id
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Product does not exist';
+    END IF;
+
+    UPDATE Products
+    SET price = ROUND(price * (1 + p_percentage / 100), 2)
+    WHERE product_id = p_product_id;
+END//
+
+
+CREATE PROCEDURE RegisterNewOrder(
+    IN p_customer_id INT,
+    IN p_product_id INT,
+    IN p_quantity INT
+)
+BEGIN
+    DECLARE v_order_id INT;
+    DECLARE v_item_id INT;
+    DECLARE v_price DECIMAL(10,2);
+    DECLARE v_stock INT;
+    DECLARE v_product_found INT DEFAULT 1;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    IF p_quantity IS NULL OR p_quantity <= 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Quantity must be greater than zero';
+    END IF;
+
+    START TRANSACTION;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM Customers
+        WHERE customer_id = p_customer_id
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Customer does not exist';
+    END IF;
+
+    BEGIN
+        DECLARE CONTINUE HANDLER FOR NOT FOUND
+            SET v_product_found = 0;
+
+        SELECT price, stock
+        INTO v_price, v_stock
+        FROM Products
+        WHERE product_id = p_product_id
+        FOR UPDATE;
+    END;
+
+    IF v_product_found = 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Product does not exist';
+    END IF;
+
+    IF v_stock < p_quantity THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Insufficient stock';
+    END IF;
+
+    SELECT COALESCE(MAX(order_id), 1000) + 1
+    INTO v_order_id
+    FROM Orders;
+
+    SELECT COALESCE(MAX(item_id), 0) + 1
+    INTO v_item_id
+    FROM Order_Items;
+
+    INSERT INTO Orders
+        (order_id, customer_id, order_date, status)
+    VALUES
+        (v_order_id, p_customer_id, CURRENT_DATE, 'Pending');
+
+    INSERT INTO Order_Items
+        (item_id, order_id, product_id, quantity, unit_price)
+    VALUES
+        (v_item_id, v_order_id, p_product_id, p_quantity, v_price);
+
+    UPDATE Products
+    SET stock = stock - p_quantity
+    WHERE product_id = p_product_id;
+
+    COMMIT;
+
+    SELECT v_order_id AS new_order_id;
+END//
+
+DELIMITER ;
+
+CALL GetCustomerOrders(1);
+
+CALL UpdateProductPrice(107, 5.00);
+
+CALL RegisterNewOrder(10, 106, 2);

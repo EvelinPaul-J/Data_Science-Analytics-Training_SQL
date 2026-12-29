@@ -1,0 +1,50 @@
+
+USE RetailManagementDB;
+
+ALTER TABLE Customers
+ADD COLUMN phone_number VARCHAR(20);
+
+ALTER TABLE Customers
+MODIFY COLUMN city VARCHAR(80) NOT NULL;
+
+ALTER TABLE Employees
+RENAME COLUMN name TO employee_name;
+
+UPDATE Products
+SET price = ROUND(price * 1.10, 2)
+WHERE category = 'Electronics';
+
+DELETE FROM Payments
+WHERE order_id IN (
+    SELECT order_id
+    FROM Orders
+    WHERE status = 'Cancelled'
+);
+
+DELETE FROM Order_Items
+WHERE order_id IN (
+    SELECT order_id
+    FROM Orders
+    WHERE status = 'Cancelled'
+);
+
+DELETE FROM Orders
+WHERE status = 'Cancelled';
+
+INSERT INTO Customers
+(customer_id, name, email, city, registration_date, phone_number)
+VALUES
+(11, 'Test Customer', 'test.customer@example.com',
+'Erode', CURRENT_DATE, '9000000011');
+
+UPDATE Customers
+SET city = 'Tiruppur'
+WHERE customer_id = 11;
+
+DELETE FROM Customers
+WHERE customer_id = 11;
+
+SELECT * FROM Employees;
+
+SELECT product_id, product_name, category, price
+FROM Products;

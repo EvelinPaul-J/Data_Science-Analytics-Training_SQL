@@ -1,0 +1,78 @@
+USE RetailManagementDB;
+
+INSERT INTO Customers (customer_id, name, email, city, registration_date, phone_number) VALUES
+(1, 'Anitha Kumar', 'anitha@example.com', 'Chennai', '2025-01-10', '9000000001'),
+(2, 'Bala Raj', 'bala@example.com', 'Coimbatore', '2025-02-15', '9000000002'),
+(3, 'Charu Devi', 'charu@example.com', 'Chennai', '2025-03-20', '9000000003'),
+(4, 'David Paul', 'david@example.com', 'Madurai', '2025-04-12', '9000000004'),
+(5, 'Ezhil Arun', 'ezhil@example.com', 'Salem', '2025-05-18', '9000000005'),
+(6, 'Farah Khan', 'farah@example.com', 'Coimbatore', '2025-06-22', '9000000006'),
+(7, 'Gokul S', 'gokul@example.com', 'Chennai', '2025-07-05', '9000000007'),
+(8, 'Hema Priya', 'hema@example.com', 'Trichy', '2025-08-11', '9000000008'),
+(9, 'Irfan Ali', 'irfan@example.com', 'Madurai', '2025-09-09', '9000000009'),
+(10, 'Janani M', 'janani@example.com', 'Salem', '2025-10-01', '9000000010');
+
+INSERT INTO Products (product_id, product_name, category, price, stock) VALUES
+(101, 'Laptop', 'Electronics', 55000.00, 25),
+(102, 'Smartphone', 'Electronics', 22000.00, 40),
+(103, 'Headphones', 'Electronics', 1800.00, 80),
+(104, 'Office Chair', 'Furniture', 6500.00, 30),
+(105, 'Study Table', 'Furniture', 8500.00, 20),
+(106, 'Water Bottle', 'Accessories', 500.00, 100),
+(107, 'Backpack', 'Accessories', 1200.00, 60),
+(108, 'Monitor', 'Electronics', 12500.00, 18);
+
+INSERT INTO Employees (employee_id, name, department, salary) VALUES
+(201, 'Karthik', 'Sales', 35000.00),
+(202, 'Meena', 'Sales', 42000.00),
+(203, 'Naveen', 'IT', 55000.00),
+(204, 'Priya', 'IT', 62000.00),
+(205, 'Ramesh', 'HR', 40000.00);
+
+INSERT INTO Orders (order_id, customer_id, order_date, status) VALUES
+(1001, 1, '2026-10-05', 'Delivered'),
+(1002, 2, '2026-10-18', 'Delivered'),
+(1003, 3, '2026-11-02', 'Shipped'),
+(1004, 1, '2026-11-15', 'Delivered'),
+(1005, 4, '2026-11-28', 'Processing'),
+(1006, 5, '2026-12-02', 'Delivered'),
+(1007, 6, '2026-12-08', 'Delivered'),
+(1008, 7, '2026-12-12', 'Pending'),
+(1009, 8, '2026-12-18', 'Delivered'),
+(1010, 9, '2026-12-20', 'Cancelled');
+
+INSERT INTO Order_Items (item_id, order_id, product_id, quantity, unit_price) VALUES
+(1, 1001, 101, 1, 55000.00),
+(2, 1001, 103, 2, 1800.00),
+(3, 1002, 102, 1, 22000.00),
+(4, 1002, 107, 2, 1200.00),
+(5, 1003, 104, 1, 6500.00),
+(6, 1003, 106, 3, 500.00),
+(7, 1004, 108, 2, 12500.00),
+(8, 1004, 103, 1, 1800.00),
+(9, 1005, 105, 1, 8500.00),
+(10, 1005, 107, 1, 1200.00),
+(11, 1006, 101, 1, 55000.00),
+(12, 1007, 102, 2, 22000.00),
+(13, 1008, 106, 4, 500.00),
+(14, 1009, 104, 2, 6500.00),
+(15, 1010, 103, 1, 1800.00);
+
+INSERT INTO Payments (payment_id, order_id, amount, payment_date) VALUES
+(501, 1001, 58600.00, '2026-10-05'),
+(502, 1002, 24400.00, '2026-10-18'),
+(503, 1003, 8000.00, '2026-11-02'),
+(504, 1004, 26800.00, '2026-11-15'),
+(505, 1005, 9700.00, '2026-11-28'),
+(506, 1006, 55000.00, '2026-12-02'),
+(507, 1007, 44000.00, '2026-12-08'),
+(508, 1008, 2000.00, '2026-12-12'),
+(509, 1009, 13000.00, '2026-12-18'),
+(510, 1010, 1800.00, '2026-12-20');
+
+SELECT 'Customers' AS table_name, COUNT(*) AS total_rows FROM Customers
+UNION ALL SELECT 'Products', COUNT(*) FROM Products
+UNION ALL SELECT 'Employees', COUNT(*) FROM Employees
+UNION ALL SELECT 'Orders', COUNT(*) FROM Orders
+UNION ALL SELECT 'Order_Items', COUNT(*) FROM Order_Items
+UNION ALL SELECT 'Payments', COUNT(*) FROM Payments;

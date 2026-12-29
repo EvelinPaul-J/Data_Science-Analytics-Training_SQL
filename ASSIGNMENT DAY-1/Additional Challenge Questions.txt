@@ -1,0 +1,79 @@
+WITH SalaryRanks AS (
+    SELECT employee_id, employee_name, department, salary,
+           DENSE_RANK() OVER (
+               PARTITION BY department ORDER BY salary DESC
+           ) AS salary_rank
+    FROM Employees
+)
+SELECT employee_id, employee_name, department, salary
+FROM SalaryRanks
+WHERE salary_rank = 3;
+
+
+WITH CustomerMonths AS (
+    SELECT DISTINCT customer_id,
+           CAST(DATE_FORMAT(order_date, '%Y-%m-01') AS DATE) AS order_month
+    FROM Orders
+),
+ConsecutiveMonthCustomers AS (
+    SELECT DISTINCT a.customer_id
+    FROM CustomerMonths a
+    JOIN CustomerMonths b
+      ON b.customer_id = a.customer_id
+     AND b.order_month = DATE_ADD(a.order_month, INTERVAL 1 MONTH)
+    JOIN CustomerMonths c
+      ON c.customer_id = b.customer_id
+     AND c.order_month = DATE_ADD(b.order_month, INTERVAL 1 MONTH)
+)
+SELECT cu.customer_id, cu.name
+FROM Customers cu
+JOIN ConsecutiveMonthCustomers cm
+  ON cu.customer_id = cm.customer_id;
+
+
+SELECT email, COUNT(*) AS occurrences
+FROM Customers
+GROUP BY email
+HAVING COUNT(*) > 1;
+
+
+WITH ProductUnits AS (
+    SELECT p.product_id, p.product_name, p.category,
+           COALESCE(SUM(oi.quantity), 0) AS units_sold
+    FROM Products p
+    LEFT JOIN Order_Items oi ON p.product_id = oi.product_id
+    GROUP BY p.product_id, p.product_name, p.category
+),
+ProductRanks AS (
+    SELECT *,
+           DENSE_RANK() OVER (
+               PARTITION BY category ORDER BY units_sold DESC
+           ) AS sales_rank
+    FROM ProductUnits
+)
+SELECT product_id, product_name, category, units_sold
+FROM ProductRanks
+WHERE sales_rank = 1;
+
+
+START TRANSACTION;
+
+UPDATE Products
+SET price = price + 100
+WHERE product_id = 106;
+
+ROLLBACK;
+
+
+START TRANSACTION;
+
+UPDATE Products
+SET price = price + 50
+WHERE product_id = 106;
+
+COMMIT;
+
+
+SELECT product_id, product_name, price
+FROM Products
+WHERE product_id = 106;
